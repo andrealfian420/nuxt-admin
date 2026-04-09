@@ -28,6 +28,15 @@
         @submit.prevent="handleReset"
         class="px-8 pb-10 space-y-5"
       >
+        <!-- Error alert -->
+        <div
+          v-if="errorMessage"
+          class="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3"
+        >
+          <Icon name="lucide:circle-alert" class="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{{ errorMessage }}</span>
+        </div>
+
         <div class="space-y-1.5">
           <label
             for="email"
@@ -109,7 +118,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+definePageMeta({
+  middleware: 'guest',
+});
 
 useHead({
   title: 'Web Admin - Reset Password',
@@ -118,14 +129,25 @@ useHead({
 const email = ref('');
 const isLoading = ref(false);
 const isSent = ref(false);
+const errorMessage = ref('');
 
-const handleReset = () => {
+const handleReset = async () => {
+  errorMessage.value = '';
   isLoading.value = true;
 
-  // Simulate api call
-  setTimeout(() => {
-    isLoading.value = false;
+  try {
+    await $fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { email: email.value },
+    });
     isSent.value = true;
-  }, 1500);
+  } catch (err) {
+    errorMessage.value =
+      err?.data?.message ??
+      err?.message ??
+      'Something went wrong. Please try again.';
+  } finally {
+    isLoading.value = false;
+  }
 };
 </script>

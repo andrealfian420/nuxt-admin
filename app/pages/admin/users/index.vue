@@ -46,6 +46,7 @@ import { h, resolveComponent } from 'vue';
 
 definePageMeta({
   layout: 'dashboard',
+  middleware: 'auth',
 });
 
 useHead({

@@ -37,14 +37,14 @@
             class="flex items-center gap-3 p-2 rounded-xl border border-slate-100 bg-slate-50"
           >
             <UAvatar
-              src="https://ui-avatars.com/api/?name=A+R&background=059669&color=fff&size=128"
+              :src="`https://ui-avatars.com/api/?name=${encodeURIComponent(authStore.user?.name ?? 'Admin')}&background=059669&color=fff&size=128`"
               size="xl"
               class="w-10 h-10 rounded-full object-cover border border-slate-200 shadow-sm cursor-pointer"
-              alt="John Doe"
+              :alt="authStore.user?.name ?? 'Admin'"
             />
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-slate-900 truncate">
-                Andre R
+                {{ authStore?.user?.name ?? 'Admin' }}
               </p>
               <p class="text-xs text-slate-500 truncate">Admin</p>
             </div>
@@ -59,4 +59,5 @@
 const { isOpen, checkMobileClose, close } = useSidebar();
 const { profileItems } = useProfileMenu();
 const menuItems = useAdminMenu().items;
+const authStore = useAuthStore();
 </script>

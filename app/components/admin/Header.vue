@@ -19,10 +19,10 @@
       }"
     >
       <UAvatar
-        src="https://ui-avatars.com/api/?name=A+R&background=059669&color=fff&size=128"
+        :src="`https://ui-avatars.com/api/?name=${encodeURIComponent(authStore.user?.name ?? 'Admin')}&background=059669&color=fff&size=128`"
         size="xl"
         class="w-10 h-10 rounded-full object-cover border border-slate-200 shadow-sm cursor-pointer"
-        alt="John Doe"
+        :alt="authStore.user?.name ?? 'Admin'"
       />
     </UDropdownMenu>
   </header>
@@ -31,4 +31,5 @@
 <script setup>
 const { toggle } = useSidebar();
 const { profileItems } = useProfileMenu();
+const authStore = useAuthStore();
 </script>

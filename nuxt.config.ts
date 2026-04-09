@@ -13,7 +13,7 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
 
-  modules: ['@nuxt/icon', '@nuxt/ui'],
+  modules: ['@nuxt/icon', '@nuxt/ui', '@pinia/nuxt'],
 
   // temporary disable colormode, for future darkmode config
   ui: {

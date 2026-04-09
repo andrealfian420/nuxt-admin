@@ -20,6 +20,15 @@
       </div>
 
       <form @submit.prevent="handleLogin" class="px-8 pb-10 space-y-5">
+        <!-- Error alert -->
+        <div
+          v-if="errorMessage"
+          class="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3"
+        >
+          <Icon name="lucide:circle-alert" class="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{{ errorMessage }}</span>
+        </div>
+
         <div class="space-y-1.5">
           <label
             for="email"
@@ -67,12 +76,18 @@
             </div>
             <input
               id="password"
-              type="password"
+              :type="isPasswordVisible ? 'text' : 'password'"
               v-model="password"
               placeholder="Enter your password"
               required
               class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
             />
+            <div
+              class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-slate-400"
+              @click="togglePasswordVisibility"
+            >
+              <Icon :name="isPasswordVisible ? 'lucide:eye-off' : 'lucide:eye'" class="w-5 h-5" />
+            </div>
           </div>
         </div>
 
@@ -93,24 +108,38 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+definePageMeta({
+  middleware: 'guest',
+});
 
 useHead({
   title: 'Web Admin',
 });
 
-const router = useRouter();
+const authStore = useAuthStore();
 
 const email = ref('');
 const password = ref('');
 const isLoading = ref(false);
+const errorMessage = ref('');
+const isPasswordVisible = ref(false);
 
-const handleLogin = () => {
+const togglePasswordVisibility = () => {
+  isPasswordVisible.value = !isPasswordVisible.value;
+};
+
+const handleLogin = async () => {
+  errorMessage.value = '';
   isLoading.value = true;
 
-  setTimeout(() => {
+  try {
+    await authStore.login(email.value, password.value);
+    await navigateTo('/admin/dashboard');
+  } catch (err) {
+    errorMessage.value =
+      err?.data?.message ?? err?.message ?? 'Login failed. Please try again.';
+  } finally {
     isLoading.value = false;
-    router.push('/admin/dashboard');
-  }, 1000);
+  }
 };
 </script>

@@ -1,9 +1,8 @@
 export const useProfileMenu = () => {
-  const router = useRouter();
+  const authStore = useAuthStore();
 
   const handleLogout = () => {
-    // temporary logout logic
-    router.push('/admin');
+    authStore.logout();
   };
 
   const profileItems = [

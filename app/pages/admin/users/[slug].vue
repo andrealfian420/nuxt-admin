@@ -48,6 +48,7 @@ const slug = route.params.slug;
 
 definePageMeta({
   layout: 'dashboard',
+  middleware: 'auth',
 });
 
 useHead({
