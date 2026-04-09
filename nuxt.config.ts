@@ -21,6 +21,16 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/admin/**': { ssr: false }, // all admin rules rendered with SPA mode
+    '/admin/**': { ssr: false }, // all admin routes rendered with SPA mode
+  },
+
+  nitro: {
+    experimental: {
+      tasks: true, // enable scheduled tasks (cronjobs) — for future use
+    },
+    rollupConfig: {
+      // Prevent Nitro from bundling Prisma — must be loaded as external
+      external: ['@prisma/client', '.prisma/client'],
+    },
   },
 });
