@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 
 /**
  * Decode a JWT payload (base64url) without verifying the signature.
- * Client-side only — used to read the `exp` claim.
+ * Works seamlessly in both browser and Nuxt SSR environment.
  */
 const decodeJwtPayload = (token) => {
   try {
@@ -22,9 +22,6 @@ const isTokenExpired = (token) => {
   if (!payload?.exp) return true;
   return Date.now() >= (payload.exp - 30) * 1000;
 };
-
-const LS_ACCESS_TOKEN = 'auth_access_token';
-const LS_REFRESH_TOKEN = 'auth_refresh_token';
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -49,7 +46,7 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     /**
      * Authenticate with email + password.
-     * Persists both tokens to localStorage.
+     * Persistedstate plugin automatically saves the new tokens and user data.
      */
     async login(email, password) {
       const data = await $fetch('/api/auth/login', {
@@ -63,6 +60,7 @@ export const useAuthStore = defineStore('auth', {
 
     /**
      * Invalidate the session on server and clear local state.
+     * Persistedstate plugin automatically deletes the cookies/storage when state is cleared.
      */
     async logout() {
       try {
@@ -82,18 +80,16 @@ export const useAuthStore = defineStore('auth', {
 
     /**
      * Exchange the stored refresh token for a fresh access + refresh pair.
-     * Returns true on success, false on failure (clears auth on failure).
+     * Returns true on success, false on failure.
      */
     async refresh() {
-      const storedRefreshToken =
-        this.refreshToken ?? localStorage.getItem(LS_REFRESH_TOKEN);
-
-      if (!storedRefreshToken) return false;
+      // Because of the plugin, this.refreshToken is automatically populated from Cookie/Storage when the app loads
+      if (!this.refreshToken) return false;
 
       try {
         const data = await $fetch('/api/auth/refresh', {
           method: 'POST',
-          body: { refreshToken: storedRefreshToken },
+          body: { refreshToken: this.refreshToken },
         });
 
         this._setTokens(data.accessToken, data.refreshToken);
@@ -119,26 +115,24 @@ export const useAuthStore = defineStore('auth', {
     },
 
     /**
-     * Called once on app boot (client plugin).
-     * Restores tokens from localStorage, refreshes if the access token is expired,
-     * and hydrates the user object — so the session survives page reloads.
+     * Called once on app boot (e.g. in App.vue or a plugin).
+     * State is ALREADY populated by the plugin before this runs.
+     * We just need to check expiry and refresh if needed.
      */
     async initAuth() {
-      const storedAccessToken = localStorage.getItem(LS_ACCESS_TOKEN);
-      const storedRefreshToken = localStorage.getItem(LS_REFRESH_TOKEN);
+      if (!this.refreshToken) return;
 
-      if (!storedRefreshToken) return;
-
-      if (storedAccessToken && !isTokenExpired(storedAccessToken)) {
-        // Tokens are still valid — hydrate state directly
-        this.accessToken = storedAccessToken;
-        this.refreshToken = storedRefreshToken;
-        await this.fetchUser();
+      if (this.accessToken && !isTokenExpired(this.accessToken)) {
+        // Tokens are still valid.
+        // We fetch user again just in case data changed in backend,
+        // or skip it if this.user is already hydrated and you want to save API calls.
+        if (!this.user) {
+          await this.fetchUser();
+        }
         return;
       }
 
-      // Access token expired — attempt silent refresh using the refresh token
-      this.refreshToken = storedRefreshToken;
+      // Access token expired — attempt silent refresh
       const refreshed = await this.refresh();
       if (refreshed) {
         await this.fetchUser();
@@ -150,16 +144,14 @@ export const useAuthStore = defineStore('auth', {
     _setTokens(accessToken, refreshToken) {
       this.accessToken = accessToken;
       this.refreshToken = refreshToken;
-      localStorage.setItem(LS_ACCESS_TOKEN, accessToken);
-      localStorage.setItem(LS_REFRESH_TOKEN, refreshToken);
     },
 
     _clearAuth() {
       this.user = null;
       this.accessToken = null;
       this.refreshToken = null;
-      localStorage.removeItem(LS_ACCESS_TOKEN);
-      localStorage.removeItem(LS_REFRESH_TOKEN);
     },
   },
+
+  persist: true,
 });
